@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Balanza de comprobacion</title>
+  <style>
+/*  Colores y medidas */
+:root {
+  --color-fondo-pagina: #090b0e;
+  --color-fondo-barra: #0d1014;
+  --color-superficie: #12161c;
+  --color-superficie-suave: #0f1318;
+  --color-fila-hover: #171c24;
+  --color-borde: #232932;
+  --color-borde-fuerte: #3a4350;
+  --color-texto-pagina: #f1f3f7;
+  --color-texto-claro: #cdd5e5;
+  --color-texto-suave: #7d8ba6;
+  --color-acento: #34d3a0;
+  --color-acento-oscuro: #2bb98c;
+  --color-acento-fondo: rgba(52, 211, 160, 0.12);
+  --color-ok: #34d3a0;
+  --color-error: #f87171;
+  --radio: 14px;
+  --fuente-numeros: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, monospace;
+}
+
+/* Pagina  */
+.pagina-cuerpo {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  background: var(--color-fondo-pagina);
+  color: var(--color-texto-pagina);
+  margin: 0;
+  min-height: 100vh;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.pagina-contenedor {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 40px 20px 56px 20px;
+}
+.cabecera-pagina {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.cabecera-textos { max-width: 480px; }
+.titulo-principal {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  line-height: 1.15;
+  margin: 0 0 8px 0;
+}
+.subtitulo-principal {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-texto-suave);
+}
+
+/* Barra superior */
+.barra-superior {
+  background: var(--color-fondo-barra);
+  border-bottom: 1px solid var(--color-borde);
+}
+.barra-contenido {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.barra-marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.barra-icono {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #f1f3f7;
+  color: #0d1014;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.barra-icono-svg { width: 16px; height: 16px; }
+.barra-seccion { font-weight: 700; }
+.barra-separador { color: var(--color-texto-suave); }
+.barra-pagina { font-weight: 600; color: var(--color-texto-claro); }
+.barra-insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-fondo-pagina);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-texto-claro);
+}
+.barra-insignia-punto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-acento);
+}
+.barra-insignia-texto { }
+
+/* Tarjetas de resumen */
+.tarjetas-resumen {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 28px;
+}
+.tarjeta-debe,
+.tarjeta-haber,
+.tarjeta-diferencia,
+.tarjeta-estado {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  padding: 16px 18px;
+}
+.tarjeta-debe-titulo,
+.tarjeta-haber-titulo,
+.tarjeta-diferencia-titulo,
+.tarjeta-estado-titulo {
+  font-size: 12px;
+  color: var(--color-texto-suave);
+  margin-bottom: 6px;
+}
+.tarjeta-debe-valor,
+.tarjeta-haber-valor,
+.tarjeta-diferencia-valor {
+  font-family: var(--fuente-numeros);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.tarjeta-estado-valor {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 33px;
+}
+.tarjeta-estado-valor-vacio { color: var(--color-texto-suave); }
+.tarjeta-estado-valor-ok { color: var(--color-ok); font-weight: 700; }
+.tarjeta-estado-valor-error { color: var(--color-error); font-weight: 700; }
+
+/* Subir  archivos  */
+.zona-subida {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: 1px dashed var(--color-borde-fuerte);
+  border-radius: var(--radio);
+  background: var(--color-superficie-suave);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.zona-subida:hover {
+  border-color: var(--color-acento);
+  background: var(--color-acento-fondo);
+}
+.zona-subida-icono {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--color-acento-fondo);
+  color: var(--color-acento);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.zona-subida-icono-svg { width: 20px; height: 20px; }
+.zona-subida-textos { flex: 1; min-width: 0; }
+.zona-subida-titulo { font-size: 14.5px; font-weight: 700; }
+.zona-subida-detalle { font-size: 12.5px; color: var(--color-texto-suave); }
+.zona-subida-boton {
+  padding: 9px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background: var(--color-fondo-barra);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.entrada-archivos { /*  oculto */ }
+.mensaje-progreso {
+  white-space: pre-line;
+  color: var(--color-texto-suave);
+  font-size: 13px;
+  margin: 12px 0 0 0;
+}
+.mensaje-progreso:empty { display: none; }
+
+/*  Tabla  */
+.contenedor-tabla {
+  overflow-x: auto;
+  margin-top: 16px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+.tabla-balanza {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.tabla-encabezado { }
+.tabla-cuerpo { }
+.tabla-pie { }
+
+.fila-encabezado-grupos { }
+.fila-encabezado { }
+.fila-datos { transition: background 0.15s; }
+.fila-datos:hover { background: var(--color-fila-hover); }
+.fila-vacia { }
+.fila-totales { }
+
+/* Encabezados   */
+.encabezado-grupo-vacio { border: 0; padding: 0; }
+.encabezado-grupo-sumas,
+.encabezado-grupo-saldos {
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-texto-claro);
+  padding: 12px;
+  border: 0;
+  border-left: 1px solid var(--color-borde);
+}
+.encabezado-cuenta,
+.encabezado-debe,
+.encabezado-haber,
+.encabezado-saldo-deudor,
+.encabezado-saldo-acreedor {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+  padding: 12px 20px 12px 16px;
+  border: 0;
+  border-top: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde);
+  border-left: 1px solid var(--color-borde);
+  white-space: nowrap;
+}
+.encabezado-cuenta {
+  text-align: left;
+  color: var(--color-texto-pagina);
+  font-weight: 700;
+  border-left: 0;
+}
+.encabezado-debe,
+.encabezado-haber,
+.encabezado-saldo-deudor,
+.encabezado-saldo-acreedor { text-align: right; }
+
+/* Celdas de datos      */
+.celda-cuenta,
+.celda-debe,
+.celda-haber,
+.celda-saldo-deudor,
+.celda-saldo-acreedor {
+  border: 0;
+  border-bottom: 1px solid var(--color-borde);
+  border-left: 1px solid var(--color-borde);
+  padding: 6px 10px;
+  height: 48px;
+}
+.celda-cuenta {
+  text-align: left;
+  font-weight: 600;
+  min-width: 180px;
+  border-left: 0;
+}
+.celda-debe,
+.celda-haber,
+.celda-saldo-deudor,
+.celda-saldo-acreedor {
+  text-align: right;
+  font-family: var(--fuente-numeros);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.celda-saldo-deudor,
+.celda-saldo-acreedor { padding-right: 20px; }
+.celda-vacia {
+  text-align: center;
+  font-weight: 700;
+  padding: 56px 16px;
+  height: auto;
+  border-left: 0;
+  border-bottom: 0;
+}
+
+/* Campos editables de las celdas */
+.campo-cuenta,
+.campo-debe,
+.campo-haber {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  padding: 9px 10px;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.campo-cuenta:hover,
+.campo-debe:hover,
+.campo-haber:hover { border-color: var(--color-borde-fuerte); }
+.campo-cuenta:focus,
+.campo-debe:focus,
+.campo-haber:focus {
+  outline: none;
+  background: var(--color-fondo-pagina);
+  border-color: var(--color-acento);
+  box-shadow: 0 0 0 3px var(--color-acento-fondo);
+}
+.campo-cuenta { text-align: left; }
+.campo-debe,
+.campo-haber { text-align: right; }
+
+/* Totales  */
+.total-etiqueta,
+.total-debe,
+.total-haber,
+.total-saldo-deudor,
+.total-saldo-acreedor {
+  background: var(--color-superficie-suave);
+  border: 0;
+  border-top: 1px solid var(--color-borde);
+  border-left: 1px solid var(--color-borde);
+  padding: 16px 20px 16px 16px;
+  font-weight: 700;
+}
+.total-etiqueta {
+  text-align: left;
+  border-left: 0;
+}
+.total-debe,
+.total-haber,
+.total-saldo-deudor,
+.total-saldo-acreedor {
+  text-align: right;
+  font-family: var(--fuente-numeros);
+  font-size: 13.5px;
+}
+
+/* Pie */
+.nota-pie {
+  margin: 14px 0 0 4px;
+  font-size: 12.5px;
+  color: var(--color-texto-suave);
+}
+
+/*  Botones  */
+.zona-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.boton-exportar-pdf,
+.boton-agregar {
+  padding: 10px 18px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.1s;
+}
+.boton-exportar-pdf:active,
+.boton-agregar:active { transform: scale(0.97); }
+
+.boton-exportar-pdf {
+  background: var(--color-superficie);
+  color: var(--color-texto-pagina);
+  border: 1px solid var(--color-borde);
+}
+.boton-exportar-pdf:hover {
+  background: var(--color-fila-hover);
+  border-color: var(--color-borde-fuerte);
+}
+
+.boton-agregar {
+  background: var(--color-acento);
+  color: #04130d;
+  border: 1px solid var(--color-acento);
+}
+.boton-agregar:hover { background: var(--color-acento-oscuro); }
+
+@media (max-width: 720px) {
+  .tarjetas-resumen { grid-template-columns: repeat(2, 1fr); }
+  .titulo-principal { font-size: 26px; }
+  .zona-subida { flex-wrap: wrap; }
+}
+  </style>
+</head>
+
+<body class="pagina-cuerpo">
+
+  <!-- Barra superior -->
+  <header class="barra-superior">
+    <div class="barra-contenido">
+      <div class="barra-marca">
+        <span class="barra-icono">
+          <svg class="barra-icono-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0L5 7zM19 7l-3 7a3 3 0 0 0 6 0l-3-7z"/></svg>
+        </span>
+        <span class="barra-seccion">Contabilidad</span>
+        <span class="barra-separador">/</span>
+        <span class="barra-pagina">Balanza de comprobacion</span>
+      </div>
+      <div class="barra-insignia">
+        <span class="barra-insignia-punto"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="pagina-contenedor">
+
+    <!-- Cabecera: titulo y botones -->
+    <div class="cabecera-pagina">
+      <div class="cabecera-textos">
+        <h1 class="titulo-principal">Balanza de comprobacion</h1>
+        <p class="subtitulo-principal">Sube tus esquemas de mayor y la tabla se llena sola. Puedes corregir cualquier valor directamente en ella.</p>
+      </div>
+      <div class="zona-botones">
+        <button class="boton-exportar-pdf" type="button" onclick="exportarPDF()">Exportar PDF</button>
+        <button class="boton-agregar" type="button" onclick="agregarCuenta()">+ Agregar cuenta</button>
+      </div>
+    </div>
+
+    <!-- Tarjetas de resumen -->
+    <div class="tarjetas-resumen">
+      <div class="tarjeta-debe">
+        <div class="tarjeta-debe-titulo">Total Debe</div>
+        <div class="tarjeta-debe-valor" id="tarjeta-debe-valor">0.00</div>
+      </div>
+      <div class="tarjeta-haber">
+        <div class="tarjeta-haber-titulo">Total Haber</div>
+        <div class="tarjeta-haber-valor" id="tarjeta-haber-valor">0.00</div>
+      </div>
+      <div class="tarjeta-diferencia">
+        <div class="tarjeta-diferencia-titulo">Diferencia</div>
+        <div class="tarjeta-diferencia-valor" id="tarjeta-diferencia-valor">0.00</div>
+      </div>
+      <div class="tarjeta-estado">
+        <div class="tarjeta-estado-titulo">Estado</div>
+        <div class="tarjeta-estado-valor tarjeta-estado-valor-vacio" id="tarjeta-estado-valor">Sin datos</div>
+      </div>
+    </div>
+
+    <!-- Zona para subir archivos -->
+    <div class="zona-subida" id="zona-subida">
+      <div class="zona-subida-icono">
+        <svg class="zona-subida-icono-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+      </div>
+      <div class="zona-subida-textos">
+        <div class="zona-subida-titulo">Toca o arrastra tus esquemas de mayor</div>
+        <div class="zona-subida-detalle">JPG, PNG o PDF · puedes subir varios a la vez</div>
+      </div>
+      <span class="zona-subida-boton">Seleccionar archivos</span>
+    </div>
+    <input class="entrada-archivos" type="file" id="entrada-archivos"
+           accept=".jpg,.jpeg,.png,.pdf" multiple hidden>
+
+    <p class="mensaje-progreso" id="mensaje-progreso"></p>
+
+    <!-- Tabla -->
+    <div class="contenedor-tabla">
+      <table class="tabla-balanza">
+        <thead class="tabla-encabezado">
+          <tr class="fila-encabezado-grupos">
+            <th class="encabezado-grupo-vacio"></th>
+            <th class="encabezado-grupo-sumas" colspan="2">Sumas</th>
+            <th class="encabezado-grupo-saldos" colspan="2">Saldos</th>
+          </tr>
+          <tr class="fila-encabezado">
+            <th class="encabezado-cuenta">Cuenta</th>
+            <th class="encabezado-debe">Debe</th>
+            <th class="encabezado-haber">Haber</th>
+            <th class="encabezado-saldo-deudor">Deudor</th>
+            <th class="encabezado-saldo-acreedor">Acreedor</th>
+          </tr>
+        </thead>
+
+        <tbody class="tabla-cuerpo" id="cuerpo-tabla"></tbody>
+
+        <tfoot class="tabla-pie">
+          <tr class="fila-totales">
+            <td class="total-etiqueta">Totales</td>
+            <td class="total-debe" id="total-debe"></td>
+            <td class="total-haber" id="total-haber"></td>
+            <td class="total-saldo-deudor" id="total-saldo-deudor"></td>
+            <td class="total-saldo-acreedor" id="total-saldo-acreedor"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+   
+  </main>
+
+  <!-- Librerias externas  -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <! Programa >
+  <script>
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+let filas = []; // {cuenta, debe, haber}
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("es-MX", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+// ---------- Utilidades ----------
+function aNumero(txt) {
+  let t = txt.replace(/[^\d.,]/g, "");
+  if (!/\d/.test(t)) return null;
+  if (t.includes(",") && t.includes(".")) {
+    t = t.lastIndexOf(",") > t.lastIndexOf(".")
+      ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
+  } else if (t.includes(",")) {
+    t = t.split(",").pop().length <= 2 ? t.replace(",", ".") : t.replace(/,/g, "");
+  }
+  const n = parseFloat(t);
+  return isNaN(n) ? null : n;
+}
+const esNumero = w => /^\(?-?\$?[\d.,]+\)?$/.test(w);
+
+// ---------- Palabras con posición (texto del PDF u OCR) ----------
+async function palabrasPDF(page) {
+  const vp = page.getViewport({scale: 1});
+  const tc = await page.getTextContent();
+  const p = [];
+  for (const it of tc.items) {
+    if (!it.str.trim()) continue;
+    const x0 = it.transform[4], y = vp.height - it.transform[5], h = it.height || 10;
+    const re = /\S+/g; let m;
+    while ((m = re.exec(it.str)))
+      p.push({t: m[0], x: x0 + it.width * m.index / it.str.length, y, h});
+  }
+  return {p, ancho: vp.width};
+}
+async function palabrasOCR(canvas) {
+  const {data} = await Tesseract.recognize(canvas, "spa");
+  const p = data.words.filter(w => w.text.trim())
+    .map(w => ({t: w.text.trim(), x: w.bbox.x0, y: w.bbox.y1, h: w.bbox.y1 - w.bbox.y0}));
+  return {p, ancho: canvas.width};
+}
+async function leerArchivo(file) {
+  const res = [];
+  if (file.type === "application/pdf") {
+    const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      let r = await palabrasPDF(page);
+      if (r.p.length < 5) { // PDF escaneado: usar OCR
+        const vp = page.getViewport({scale: 2.5});
+        const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+        await page.render({canvasContext: c.getContext("2d"), viewport: vp}).promise;
+        r = await palabrasOCR(c);
+      }
+      res.push(r);
+    }
+  } else {
+    const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    c.getContext("2d").drawImage(img, 0, 0);
+    res.push(await palabrasOCR(c));
+  }
+  return res;
+}
+
+// ---------- Interpretar el esquema ----------
+function agruparLineas(p) {
+  p = [...p].sort((a, b) => a.y - b.y);
+  const lineas = [];
+  for (const w of p) {
+    const L = lineas[lineas.length - 1];
+    if (L && Math.abs(w.y - L.y) < Math.max(w.h, L.h) * 0.6) L.w.push(w);
+    else lineas.push({y: w.y, h: w.h, w: [w]});
+  }
+  lineas.forEach(L => { L.w.sort((a, b) => a.x - b.x); L.txt = L.w.map(w => w.t).join(" "); });
+  return lineas;
+}
+// Monto: no es "(1)" ni "1."; lleva $, coma/punto, o va después de un "$" suelto
+const esMonto = (w, prev) => /^[$S]?\d[\d.,]*$/.test(w.t) && !/[.,]$/.test(w.t) &&
+  (/[,.]/.test(w.t) || /^[$S]/.test(w.t) || (prev && /^[$S]$/.test(prev.t)));
+
+function leerEsquema({p, ancho}) {
+  const L = agruparLineas(p);
+  let nombre = "SIN NOMBRE";
+  const ln = L.find(l => /cuenta\s*:/i.test(l.txt));
+  if (ln) nombre = ln.txt.replace(/.*cuenta\s*:\s*/i, "").replace(/\s*\(.*?\)\s*$/, "").trim() || nombre;
+
+  const iH = L.findIndex(l => /debe/i.test(l.txt) && /haber/i.test(l.txt));
+  const iS = L.findIndex((l, i) => i > iH && /\b(suma|saldo)/i.test(l.txt));
+  const fin = iS < 0 ? L.length : iS;
+
+  // Solo las líneas entre el encabezado DEBE/HABER y "Suma deudora"
+  const montos = [];
+  for (const l of L.slice(iH + 1, fin))
+    l.w.forEach((w, k) => {
+      if (!esMonto(w, l.w[k - 1])) return;
+      const n = aNumero(w.t);
+      if (n !== null) montos.push({x: w.x, n});
+    });
+
+  // Columna: el mayor hueco horizontal separa Debe de Haber
+  let corte = ancho / 2, gap = 0;
+  const xs = montos.map(m => m.x).sort((a, b) => a - b);
+  for (let i = 1; i < xs.length; i++)
+    if (xs[i] - xs[i - 1] > gap) { gap = xs[i] - xs[i - 1]; corte = (xs[i] + xs[i - 1]) / 2; }
+  if (gap < ancho * 0.15) { // todos en un solo lado: usar posición de "HABER"
+    const hb = iH >= 0 && L[iH].w.find(w => /haber/i.test(w.t));
+    corte = hb ? hb.x - 2 : ancho / 2;
+  }
+  let debe = 0, haber = 0;
+  montos.forEach(m => m.x < corte ? debe += m.n : haber += m.n);
+
+  // Comparar con "Suma deudora / acreedora" escrita en el esquema
+  let aviso = "";
+  const s = L[iS];
+  if (s) {
+    const d = /suma\s+deudora\D*([\d.,]+)/i.exec(s.txt), h = /suma\s+acreedora\D*([\d.,]+)/i.exec(s.txt);
+    const D = d ? aNumero(d[1]) : null, H = h ? aNumero(h[1]) : null;
+    if (!montos.length && D !== null) { debe = D; haber = H || 0; }
+    else if ((D !== null && Math.abs(D - debe) > 0.01) || (H !== null && Math.abs(H - haber) > 0.01))
+      aviso = `⚠ ${nombre}: calculado ${fmt(debe)} / ${fmt(haber)}, pero el esquema dice ${fmt(D || 0)} / ${fmt(H || 0)}`;
+  }
+  return {fila: {cuenta: nombre, debe, haber}, aviso};
+}
+
+// ---------- Tabla ----------
+const escapar = t => t.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+function totales() {
+  const sum = k => filas.reduce((a, f) => a + k(f), 0);
+  const t = {
+    debe: sum(f => f.debe), haber: sum(f => f.haber),
+    saldoD: sum(f => Math.max(f.debe - f.haber, 0)),
+    saldoA: sum(f => Math.max(f.haber - f.debe, 0))
+  };
+  t.cuadra = filas.length > 0 && Math.abs(t.saldoD - t.saldoA) < 0.01 && Math.abs(t.debe - t.haber) < 0.01;
+  return t;
+}
+
+function render() {
+  if (!filas.length) {
+    $("cuerpo-tabla").innerHTML = `<tr class="fila-vacia"><td class="celda-vacia" colspan="5">Aún no hay cuentas. Sube un esquema o agrega una cuenta a mano.</td></tr>`;
+  } else {
+    $("cuerpo-tabla").innerHTML = filas.map((f, i) => {
+      const s = f.debe - f.haber;
+      return `<tr class="fila-datos">
+        <td class="celda-cuenta"><input class="campo-cuenta" value="${escapar(f.cuenta)}" onchange="filas[${i}].cuenta=this.value"></td>
+        <td class="celda-debe"><input class="campo-debe" type="number" step="0.01" value="${f.debe}" onchange="filas[${i}].debe=+this.value;render()"></td>
+        <td class="celda-haber"><input class="campo-haber" type="number" step="0.01" value="${f.haber}" onchange="filas[${i}].haber=+this.value;render()"></td>
+        <td class="celda-saldo-deudor">${s > 0 ? fmt(s) : ""}</td>
+        <td class="celda-saldo-acreedor">${s < 0 ? fmt(-s) : ""}</td></tr>`;
+    }).join("");
+  }
+  const t = totales();
+  $("total-debe").textContent = fmt(t.debe);
+  $("total-haber").textContent = fmt(t.haber);
+  $("total-saldo-deudor").textContent = fmt(t.saldoD);
+  $("total-saldo-acreedor").textContent = fmt(t.saldoA);
+
+  // Tarjetas de resumen
+  $("tarjeta-debe-valor").textContent = fmt(t.debe);
+  $("tarjeta-haber-valor").textContent = fmt(t.haber);
+  $("tarjeta-diferencia-valor").textContent = fmt(Math.abs(t.debe - t.haber));
+  const e = $("tarjeta-estado-valor");
+  if (!filas.length) {
+    e.className = "tarjeta-estado-valor tarjeta-estado-valor-vacio"; e.textContent = "Sin datos";
+  } else if (t.cuadra) {
+    e.className = "tarjeta-estado-valor tarjeta-estado-valor-ok"; e.textContent = "✔ La balanza cuadra";
+  } else {
+    e.className = "tarjeta-estado-valor tarjeta-estado-valor-error"; e.textContent = "✘ No cuadra";
+  }
+}
+
+function agregarCuenta() { filas.push({cuenta: "", debe: 0, haber: 0}); render(); }
+
+// ---------- Exportar a PDF ----------
+function exportarPDF() {
+  if (!filas.length) { alert("Primero sube esquemas o agrega cuentas."); return; }
+  if (!window.jspdf) { alert("No se cargó la librería de PDF. Revisa tu conexión a internet."); return; }
+  const doc = new window.jspdf.jsPDF();
+  const t = totales();
+  doc.setFontSize(16);
+  doc.text("Balanza de comprobación", 14, 18);
+  doc.setFontSize(10);
+  doc.text("Fecha: " + new Date().toLocaleDateString("es-MX"), 14, 25);
+
+  const cuerpo = filas.map(f => {
+    const s = f.debe - f.haber;
+    return [f.cuenta, fmt(f.debe), fmt(f.haber), s > 0 ? fmt(s) : "", s < 0 ? fmt(-s) : ""];
+  });
+  doc.autoTable({
+    startY: 30,
+    head: [["Cuenta", "Suma Debe", "Suma Haber", "Saldo Deudor", "Saldo Acreedor"]],
+    body: cuerpo,
+    foot: [["TOTALES", fmt(t.debe), fmt(t.haber), fmt(t.saldoD), fmt(t.saldoA)]],
+    showFoot: "lastPage",
+    theme: "grid",
+    styles: {fontSize: 10},
+    headStyles: {fillColor: [60, 60, 60]},
+    footStyles: {fillColor: [235, 235, 235], textColor: 20, fontStyle: "bold"},
+    columnStyles: {1: {halign: "right"}, 2: {halign: "right"}, 3: {halign: "right"}, 4: {halign: "right"}}
+  });
+  doc.setFontSize(11);
+  doc.text(t.cuadra ? "La balanza cuadra." : "La balanza NO cuadra: revisa los valores.",
+           14, doc.lastAutoTable.finalY + 10);
+  doc.save("balanza_comprobacion.pdf");
+}
+
+// ---------- Eventos ----------
+async function procesar(files) {
+  const avisos = [];
+  $("mensaje-progreso").style.whiteSpace = "pre-line";
+  for (const file of files) {
+    $("mensaje-progreso").textContent = "Leyendo " + file.name + "…";
+    try {
+      for (const pag of await leerArchivo(file)) {
+        const r = leerEsquema(pag);
+        filas.push(r.fila);
+        if (r.aviso) avisos.push(r.aviso);
+        render();
+      }
+    } catch (e) { $("mensaje-progreso").textContent = "Error con " + file.name + ": " + e.message; return; }
+  }
+  $("mensaje-progreso").textContent = ["Listo. Revisa y corrige los valores si hace falta.", ...avisos].join("\n");
+}
+$("zona-subida").onclick = () => $("entrada-archivos").click();
+$("entrada-archivos").onchange = e => procesar(e.target.files);
+$("zona-subida").ondragover = e => e.preventDefault();
+$("zona-subida").ondrop = e => { e.preventDefault(); procesar(e.dataTransfer.files); };
+render();
+  </script>
+</body>
+</html>
